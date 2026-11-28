@@ -32,7 +32,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.55}
-body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--late);outline-offset:2px}
@@ -101,6 +101,10 @@ h2{font-family:var(--serif);font-size:1.25rem;margin:0 0 4px}
 .dot.none{border:2px solid var(--line)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.82rem;margin-top:10px}
 
+.savebar{position:fixed;inset:auto 0 calc(62px + env(safe-area-inset-bottom,0px)) 0;padding:10px 16px;display:flex;justify-content:center;pointer-events:none}
+.savebar button{pointer-events:auto;width:100%;max-width:528px;padding:15px;border-radius:14px;border:0;background:var(--ontime);color:#fff;font-weight:700;font-size:1.1rem;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.savebar button:disabled{background:var(--surface);color:var(--muted);border:1px solid var(--line);box-shadow:none}
+.savebar button.saved{color:var(--ontime)}
 nav.tabs{
   position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:1fr 1fr;
   background:var(--surface);border-top:1px solid var(--line);
@@ -209,6 +213,8 @@ nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
   <p class="iosnote hidden" id="iosNote">للتثبيت على iPhone: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>
 </main>
 
+<div class="savebar" id="saveBar"><button id="saveBtn" type="button" data-act="save" disabled>حفظ</button></div>
+
 <nav class="tabs" role="tablist">
   <button type="button" role="tab" id="tabDay" aria-selected="true" data-act="tab" data-v="day">اليوم</button>
   <button type="button" role="tab" id="tabStats" aria-selected="false" data-act="tab" data-v="stats">الإحصاءات</button>
@@ -225,6 +231,7 @@ nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
   var state = load();
   var cur = keyOf(new Date());
   var lastAdd = 0;
+  var draft = null, dirty = false;
 
   function load(){
     try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.days) return s; } catch(e){}
@@ -240,11 +247,23 @@ nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
   function shift(k, n){ var d = dateOf(k); d.setDate(d.getDate()+n); return keyOf(d); }
   function today(){ return keyOf(new Date()); }
   function day(k){ var d = state.days[k]; return d || { fajr:null, dhikr:0, baq:null, pages:0 }; }
-  function update(k, patch){
-    var d = day(k), o = {};
-    for (var a in d) o[a] = d[a];
-    for (var b in patch) o[b] = patch[b];
-    state.days[k] = o; save(); render();
+  function loadDraft(){
+    var d = day(cur);
+    draft = { fajr:d.fajr, dhikr:d.dhikr||0, baq:d.baq, pages:d.pages||0 };
+    dirty = false;
+  }
+  function edit(patch){
+    for (var k in patch) draft[k] = patch[k];
+    dirty = true; render();
+  }
+  function commit(){
+    state.days[cur] = { fajr:draft.fajr, dhikr:draft.dhikr||0, baq:draft.baq, pages:draft.pages||0 };
+    save(); dirty = false; lastAdd = 0; render(); toast('تم الحفظ ✓');
+  }
+  function goDay(k){
+    if (k === cur) return;
+    if (dirty && confirm('لديك تغييرات غير محفوظة.\nموافق = حفظ ثم الانتقال\nإلغاء = تجاهل التغييرات')) commit();
+    cur = k; lastAdd = 0; loadDraft(); render();
   }
   function fmt(n){ return Number(n).toLocaleString('ar-u-nu-latn'); }
 
@@ -257,7 +276,7 @@ nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
   }
 
   function render(){
-    var d = day(cur), isToday = cur === today();
+    var d = draft, isToday = cur === today();
     $('greg').textContent = fGreg.format(dateOf(cur));
     $('hijri').textContent = fHijri.format(dateOf(cur));
     $('next').disabled = isToday;
@@ -270,7 +289,7 @@ nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
       b.setAttribute('aria-pressed', d.baq === b.dataset.v ? 'true' : 'false');
     });
     $('dhikrToday').textContent = fmt(d.dhikr || 0);
-    $('dhikrTotal').textContent = fmt(totalDhikr());
+    $('dhikrTotal').textContent = fmt(totalDhikr() - (day(cur).dhikr || 0) + (d.dhikr || 0));
 
     var showPages = d.baq === 'partial';
     $('pagesBox').classList.toggle('show', showPages);
@@ -280,6 +299,10 @@ nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
     bar.classList.toggle('done', d.baq === 'full');
     bar.firstElementChild.style.width = pct + '%';
 
+    var sb = $('saveBtn'), saved = !!state.days[cur] && !dirty;
+    sb.disabled = !dirty;
+    sb.classList.toggle('saved', saved);
+    sb.textContent = dirty ? 'حفظ التغييرات' : (saved ? 'محفوظ ✓' : 'حفظ');
     renderStats();
   }
 
@@ -328,6 +351,7 @@ nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
     $('viewStats').classList.toggle('hidden', v !== 'stats');
     $('tabDay').setAttribute('aria-selected', v === 'day');
     $('tabStats').setAttribute('aria-selected', v === 'stats');
+    $('saveBar').classList.toggle('hidden', v !== 'day');
     window.scrollTo(0, 0);
   }
 
@@ -335,39 +359,40 @@ nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
     n = Math.floor(Number(n));
     if (!n || n < 1) { toast('أدخل عددًا صحيحًا موجبًا'); return; }
     lastAdd = n;
-    update(cur, { dhikr: (day(cur).dhikr || 0) + n });
+    edit({ dhikr: (draft.dhikr || 0) + n });
   }
 
   document.addEventListener('click', function(e){
     var el = e.target.closest('[data-act]'); if (!el) return;
-    var act = el.dataset.act, d = day(cur);
-    if (act === 'fajr') update(cur, { fajr: d.fajr === el.dataset.v ? null : el.dataset.v });
+    var act = el.dataset.act, d = draft;
+    if (act === 'fajr') edit({ fajr: d.fajr === el.dataset.v ? null : el.dataset.v });
     else if (act === 'baq') {
       var v = d.baq === el.dataset.v ? null : el.dataset.v;
-      update(cur, { baq: v, pages: v === 'full' ? BAQ_PAGES : (v === 'partial' ? 0 : 0) });
+      edit({ baq: v, pages: v === 'full' ? BAQ_PAGES : (v === 'partial' ? 0 : 0) });
     }
     else if (act === 'add') addDhikr(el.dataset.n);
     else if (act === 'addCustom') { addDhikr($('customN').value); $('customN').value = ''; }
     else if (act === 'undo') {
       if (!lastAdd) { toast('لا توجد إضافة للتراجع عنها'); return; }
-      update(cur, { dhikr: Math.max(0, (d.dhikr || 0) - lastAdd) }); lastAdd = 0;
+      edit({ dhikr: Math.max(0, (d.dhikr || 0) - lastAdd) }); lastAdd = 0;
     }
     else if (act === 'resetDhikr') {
-      if (d.dhikr && confirm('تصفير ذكر هذا اليوم؟')) { update(cur, { dhikr: 0 }); lastAdd = 0; }
+      if (d.dhikr && confirm('تصفير ذكر هذا اليوم؟')) { edit({ dhikr: 0 }); lastAdd = 0; }
     }
     else if (act === 'tab') setTab(el.dataset.v);
-    else if (act === 'goto') { cur = el.dataset.k; setTab('day'); render(); }
+    else if (act === 'goto') { goDay(el.dataset.k); setTab('day'); }
+    else if (act === 'save') commit();
     else if (act === 'export') exportData();
     else if (act === 'importPick') $('importFile').click();
   });
 
   $('pages').addEventListener('change', function(){
     var n = Math.max(0, Math.min(BAQ_PAGES, Math.floor(Number(this.value) || 0)));
-    update(cur, { pages: n });
+    edit({ pages: n });
   });
-  $('prev').addEventListener('click', function(){ cur = shift(cur, -1); render(); });
-  $('next').addEventListener('click', function(){ if (cur < today()) { cur = shift(cur, 1); render(); } });
-  $('backToday').addEventListener('click', function(){ cur = today(); render(); });
+  $('prev').addEventListener('click', function(){ goDay(shift(cur, -1)); });
+  $('next').addEventListener('click', function(){ if (cur < today()) goDay(shift(cur, 1)); });
+  $('backToday').addEventListener('click', function(){ goDay(today()); });
 
   function exportData(){
     var blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
@@ -385,7 +410,7 @@ nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
         var s = JSON.parse(r.result);
         if (!s || typeof s.days !== 'object') throw 0;
         if (confirm('سيتم استبدال البيانات الحالية بالنسخة المستوردة. متابعة؟')) {
-          state = s; save(); render(); toast('تم الاستيراد');
+          state = s; save(); loadDraft(); render(); toast('تم الاستيراد');
         }
       } catch(e){ toast('ملف غير صالح'); }
     };
@@ -411,7 +436,7 @@ nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
   var lastToday = today();
   document.addEventListener('visibilitychange', function(){
     if (document.visibilityState === 'visible' && today() !== lastToday) {
-      if (cur === lastToday) cur = today();
+      if (cur === lastToday) goDay(today());
       lastToday = today(); render();
     }
   });
@@ -422,6 +447,11 @@ nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
     });
   }
 
+  window.addEventListener('beforeunload', function(e){
+    if (dirty) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  loadDraft();
   render();
 })();
 </script>
