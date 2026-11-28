@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>أعمالي اليومية</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c2a4a">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --bg:#eef1f6; --surface:#ffffff; --ink:#1c2a4a; --muted:#66708a; --line:#d9deea;
+  --ontime:#1f8a70; --ontime-bg:#dff3ec;
+  --late:#c77d12; --late-bg:#fbeccd;
+  --accent:#1c2a4a; --accent-ink:#ffffff;
+  --dawn-a:#1c2a4a; --dawn-b:#6a5a9a; --dawn-c:#f0a46b;
+  --radius:18px;
+  --serif:"Amiri","Noto Naskh Arabic","Scheherazade New","Traditional Arabic",serif;
+  --sans:system-ui,-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#10162a; --surface:#192140; --ink:#e9ecf6; --muted:#98a2c2; --line:#2a3560;
+    --ontime:#4cc6a4; --ontime-bg:#16403a;
+    --late:#f0b04a; --late-bg:#47361a;
+    --accent:#e9ecf6; --accent-ink:#10162a;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.55}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--late);outline-offset:2px}
+
+header{
+  background:linear-gradient(170deg,var(--dawn-a) 0%,var(--dawn-b) 62%,var(--dawn-c) 135%);
+  color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 26px;
+  border-radius:0 0 28px 28px;
+}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.topline h1{font-family:var(--serif);font-size:1.35rem;margin:0;font-weight:700}
+#installBtn{display:none;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:6px 14px;font-size:.85rem}
+.datebar{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
+.datebar .mid{text-align:center;flex:1}
+.datebar .greg{font-family:var(--serif);font-size:1.5rem;font-weight:700;line-height:1.25}
+.datebar .hijri{opacity:.8;font-size:.9rem;margin-top:2px}
+.navbtn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;font-size:1.3rem;line-height:1}
+.navbtn:disabled{opacity:.3;cursor:default}
+.backtoday{display:block;margin:10px auto 0;background:none;border:0;color:#fff;text-decoration:underline;font-size:.9rem;opacity:.9}
+
+main{padding:18px 16px;max-width:560px;margin:0 auto}
+section{background:var(--surface);border-radius:var(--radius);padding:18px;margin-bottom:16px;border:1px solid var(--line)}
+h2{font-family:var(--serif);font-size:1.25rem;margin:0 0 4px}
+.hint{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{padding:16px 8px;border-radius:14px;border:2px solid var(--line);background:transparent;font-weight:600}
+.seg button[aria-pressed="true"].ontime{background:var(--ontime-bg);border-color:var(--ontime);color:var(--ontime)}
+.seg button[aria-pressed="true"].late{background:var(--late-bg);border-color:var(--late);color:var(--late)}
+.seg button[aria-pressed="true"].full{background:var(--ontime-bg);border-color:var(--ontime);color:var(--ontime)}
+.seg button[aria-pressed="true"].partial{background:var(--late-bg);border-color:var(--late);color:var(--late)}
+
+.counter{text-align:center;margin:6px 0 14px}
+.counter .num{font-family:var(--serif);font-size:4.6rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.counter .lbl{color:var(--muted);font-size:.9rem}
+.total{display:flex;justify-content:space-between;align-items:baseline;background:var(--bg);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.total b{font-family:var(--serif);font-size:1.4rem;font-variant-numeric:tabular-nums}
+.adds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.adds button{padding:14px 0;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:1.05rem}
+.adds button:active{transform:scale(.96)}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.row button,.ghost{padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:transparent}
+.tools{display:flex;gap:8px;margin-top:10px}
+.tools .ghost{flex:1;font-size:.9rem;color:var(--muted)}
+
+.pages{margin-top:12px;display:none;align-items:center;gap:10px}
+.pages.show{display:flex}
+.pages input{width:84px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-align:center}
+.bar{height:8px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--late);border-radius:99px}
+.bar.done i{background:var(--ontime)}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font-family:var(--serif);font-size:1.9rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.85rem}
+.hist{width:100%;border-collapse:collapse;font-size:.95rem}
+.hist th{font-weight:600;color:var(--muted);font-size:.8rem;text-align:center;padding:4px}
+.hist th:first-child,.hist td:first-child{text-align:right}
+.hist td{padding:9px 4px;border-top:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}
+.hist tr.link{cursor:pointer}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle}
+.dot.ontime,.dot.full{background:var(--ontime)}
+.dot.late,.dot.partial{background:var(--late)}
+.dot.none{border:2px solid var(--line)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.82rem;margin-top:10px}
+
+nav.tabs{
+  position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:1fr 1fr;
+  background:var(--surface);border-top:1px solid var(--line);
+  padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));gap:8px;
+}
+nav.tabs button{border:0;background:transparent;padding:12px;border-radius:12px;font-weight:600;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
+.hidden{display:none!important}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+.iosnote{font-size:.85rem;color:var(--muted);text-align:center;margin:0 16px 10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topline">
+    <h1>أعمالي اليومية</h1>
+    <button id="installBtn" type="button">تثبيت التطبيق</button>
+  </div>
+  <div class="datebar">
+    <button class="navbtn" id="prev" aria-label="اليوم السابق" type="button">›</button>
+    <div class="mid">
+      <div class="greg" id="greg"></div>
+      <div class="hijri" id="hijri"></div>
+    </div>
+    <button class="navbtn" id="next" aria-label="اليوم التالي" type="button">‹</button>
+  </div>
+  <button class="backtoday hidden" id="backToday" type="button">العودة إلى اليوم</button>
+</header>
+
+<main>
+  <div id="viewDay">
+    <section aria-labelledby="h-fajr">
+      <h2 id="h-fajr">صلاة الفجر</h2>
+      <p class="hint">هل صليتَها في وقتها؟</p>
+      <div class="seg" id="fajr">
+        <button type="button" class="ontime" data-act="fajr" data-v="ontime">في وقتها</button>
+        <button type="button" class="late" data-act="fajr" data-v="late">متأخرة</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-dhikr">
+      <h2 id="h-dhikr">الذكر</h2>
+      <p class="hint">أضِف عدد ما ذكرتَه، ويُحسب المجموع التراكمي تلقائيًا.</p>
+      <div class="counter">
+        <div class="num" id="dhikrToday">0</div>
+        <div class="lbl">مرّة في هذا اليوم</div>
+      </div>
+      <div class="total"><span>المجموع التراكمي</span><b id="dhikrTotal">0</b></div>
+      <div class="adds">
+        <button type="button" data-act="add" data-n="1">+1</button>
+        <button type="button" data-act="add" data-n="10">+10</button>
+        <button type="button" data-act="add" data-n="33">+33</button>
+        <button type="button" data-act="add" data-n="100">+100</button>
+      </div>
+      <div class="row">
+        <input id="customN" type="number" inputmode="numeric" min="1" placeholder="عدد آخر" aria-label="عدد آخر">
+        <button type="button" data-act="addCustom">إضافة</button>
+      </div>
+      <div class="tools">
+        <button type="button" class="ghost" data-act="undo">تراجع عن آخر إضافة</button>
+        <button type="button" class="ghost" data-act="resetDhikr">تصفير اليوم</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-baq">
+      <h2 id="h-baq">سورة البقرة</h2>
+      <p class="hint">هل قرأتَها كاملة أم جزءًا منها؟</p>
+      <div class="seg" id="baq">
+        <button type="button" class="full" data-act="baq" data-v="full">كاملة</button>
+        <button type="button" class="partial" data-act="baq" data-v="partial">جزئيًا</button>
+      </div>
+      <div class="pages" id="pagesBox">
+        <label for="pages">عدد الصفحات (من 48)</label>
+        <input id="pages" type="number" inputmode="numeric" min="0" max="48">
+      </div>
+      <div class="bar" id="baqBar" aria-hidden="true"><i style="width:0"></i></div>
+    </section>
+  </div>
+
+  <div id="viewStats" class="hidden">
+    <div class="stats" id="statsGrid"></div>
+    <section>
+      <h2>آخر 14 يومًا</h2>
+      <p class="hint">اضغط على أي يوم لتعديله.</p>
+      <table class="hist" id="hist"></table>
+      <div class="legend">
+        <span><i class="dot ontime"></i> في وقتها / كاملة</span>
+        <span><i class="dot late"></i> متأخرة / جزئيًا</span>
+        <span><i class="dot none"></i> غير مسجّل</span>
+      </div>
+    </section>
+    <section>
+      <h2>نسخة احتياطية</h2>
+      <p class="hint">بياناتك محفوظة على هذا الجهاز فقط. صدّرها لحفظ نسخة أو لنقلها إلى جهاز آخر.</p>
+      <div class="tools" style="margin-top:0">
+        <button type="button" class="ghost" data-act="export">تصدير</button>
+        <button type="button" class="ghost" data-act="importPick">استيراد</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json" class="hidden">
+    </section>
+  </div>
+
+  <p class="iosnote hidden" id="iosNote">للتثبيت على iPhone: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>
+</main>
+
+<nav class="tabs" role="tablist">
+  <button type="button" role="tab" id="tabDay" aria-selected="true" data-act="tab" data-v="day">اليوم</button>
+  <button type="button" role="tab" id="tabStats" aria-selected="false" data-act="tab" data-v="stats">الإحصاءات</button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  var KEY = 'amal-v1';
+  var BAQ_PAGES = 48;
+  var $ = function(id){ return document.getElementById(id); };
+
+  var state = load();
+  var cur = keyOf(new Date());
+  var lastAdd = 0;
+
+  function load(){
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.days) return s; } catch(e){}
+    return { days: {} };
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch(e){ toast('تعذّر الحفظ على هذا الجهاز'); }
+  }
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function keyOf(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+  function dateOf(k){ var p = k.split('-'); return new Date(+p[0], +p[1]-1, +p[2], 12); }
+  function shift(k, n){ var d = dateOf(k); d.setDate(d.getDate()+n); return keyOf(d); }
+  function today(){ return keyOf(new Date()); }
+  function day(k){ var d = state.days[k]; return d || { fajr:null, dhikr:0, baq:null, pages:0 }; }
+  function update(k, patch){
+    var d = day(k), o = {};
+    for (var a in d) o[a] = d[a];
+    for (var b in patch) o[b] = patch[b];
+    state.days[k] = o; save(); render();
+  }
+  function fmt(n){ return Number(n).toLocaleString('ar-u-nu-latn'); }
+
+  var fGreg = new Intl.DateTimeFormat('ar-u-nu-latn', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  var fHijri = new Intl.DateTimeFormat('ar-u-ca-islamic-umalqura-nu-latn', { day:'numeric', month:'long', year:'numeric' });
+  var fShort = new Intl.DateTimeFormat('ar-u-nu-latn', { weekday:'short', day:'numeric', month:'numeric' });
+
+  function totalDhikr(){
+    var t = 0; for (var k in state.days) t += state.days[k].dhikr || 0; return t;
+  }
+
+  function render(){
+    var d = day(cur), isToday = cur === today();
+    $('greg').textContent = fGreg.format(dateOf(cur));
+    $('hijri').textContent = fHijri.format(dateOf(cur));
+    $('next').disabled = isToday;
+    $('backToday').classList.toggle('hidden', isToday);
+
+    document.querySelectorAll('#fajr button').forEach(function(b){
+      b.setAttribute('aria-pressed', d.fajr === b.dataset.v ? 'true' : 'false');
+    });
+    document.querySelectorAll('#baq button').forEach(function(b){
+      b.setAttribute('aria-pressed', d.baq === b.dataset.v ? 'true' : 'false');
+    });
+    $('dhikrToday').textContent = fmt(d.dhikr || 0);
+    $('dhikrTotal').textContent = fmt(totalDhikr());
+
+    var showPages = d.baq === 'partial';
+    $('pagesBox').classList.toggle('show', showPages);
+    if (showPages && document.activeElement !== $('pages')) $('pages').value = d.pages || '';
+    var pct = d.baq === 'full' ? 100 : d.baq === 'partial' ? Math.min(100, Math.round((d.pages||0)/BAQ_PAGES*100)) : 0;
+    var bar = $('baqBar');
+    bar.classList.toggle('done', d.baq === 'full');
+    bar.firstElementChild.style.width = pct + '%';
+
+    renderStats();
+  }
+
+  function streak(){
+    var k = today();
+    if (day(k).fajr !== 'ontime') k = shift(k, -1);
+    var n = 0;
+    while (day(k).fajr === 'ontime') { n++; k = shift(k, -1); }
+    return n;
+  }
+
+  function renderStats(){
+    var onTime30 = 0, late30 = 0, baqFull = 0, k = today(), i;
+    for (i = 0; i < 30; i++, k = shift(k, -1)) {
+      var f = day(k).fajr;
+      if (f === 'ontime') onTime30++; else if (f === 'late') late30++;
+    }
+    for (var kk in state.days) if (state.days[kk].baq === 'full') baqFull++;
+    $('statsGrid').innerHTML =
+      stat(fmt(streak()), 'أيام متتالية للفجر في وقتها') +
+      stat(fmt(onTime30) + ' / ' + fmt(onTime30 + late30), 'الفجر في وقتها (آخر 30 يومًا)') +
+      stat(fmt(totalDhikr()), 'مجموع الذكر') +
+      stat(fmt(baqFull), 'ختمات سورة البقرة');
+
+    var rows = '<tr><th>اليوم</th><th>الفجر</th><th>الذكر</th><th>البقرة</th></tr>';
+    k = today();
+    for (i = 0; i < 14; i++, k = shift(k, -1)) {
+      var d = day(k);
+      rows += '<tr class="link" data-act="goto" data-k="' + k + '"><td>' + fShort.format(dateOf(k)) + '</td>' +
+        '<td><i class="dot ' + (d.fajr || 'none') + '"></i></td>' +
+        '<td>' + (d.dhikr ? fmt(d.dhikr) : '—') + '</td>' +
+        '<td><i class="dot ' + (d.baq || 'none') + '"></i></td></tr>';
+    }
+    $('hist').innerHTML = rows;
+  }
+  function stat(n, l){ return '<div class="stat"><b>' + n + '</b><span>' + l + '</span></div>'; }
+
+  var tt;
+  function toast(m){
+    var t = $('toast'); t.textContent = m; t.classList.add('on');
+    clearTimeout(tt); tt = setTimeout(function(){ t.classList.remove('on'); }, 1800);
+  }
+
+  function setTab(v){
+    $('viewDay').classList.toggle('hidden', v !== 'day');
+    $('viewStats').classList.toggle('hidden', v !== 'stats');
+    $('tabDay').setAttribute('aria-selected', v === 'day');
+    $('tabStats').setAttribute('aria-selected', v === 'stats');
+    window.scrollTo(0, 0);
+  }
+
+  function addDhikr(n){
+    n = Math.floor(Number(n));
+    if (!n || n < 1) { toast('أدخل عددًا صحيحًا موجبًا'); return; }
+    lastAdd = n;
+    update(cur, { dhikr: (day(cur).dhikr || 0) + n });
+  }
+
+  document.addEventListener('click', function(e){
+    var el = e.target.closest('[data-act]'); if (!el) return;
+    var act = el.dataset.act, d = day(cur);
+    if (act === 'fajr') update(cur, { fajr: d.fajr === el.dataset.v ? null : el.dataset.v });
+    else if (act === 'baq') {
+      var v = d.baq === el.dataset.v ? null : el.dataset.v;
+      update(cur, { baq: v, pages: v === 'full' ? BAQ_PAGES : (v === 'partial' ? 0 : 0) });
+    }
+    else if (act === 'add') addDhikr(el.dataset.n);
+    else if (act === 'addCustom') { addDhikr($('customN').value); $('customN').value = ''; }
+    else if (act === 'undo') {
+      if (!lastAdd) { toast('لا توجد إضافة للتراجع عنها'); return; }
+      update(cur, { dhikr: Math.max(0, (d.dhikr || 0) - lastAdd) }); lastAdd = 0;
+    }
+    else if (act === 'resetDhikr') {
+      if (d.dhikr && confirm('تصفير ذكر هذا اليوم؟')) { update(cur, { dhikr: 0 }); lastAdd = 0; }
+    }
+    else if (act === 'tab') setTab(el.dataset.v);
+    else if (act === 'goto') { cur = el.dataset.k; setTab('day'); render(); }
+    else if (act === 'export') exportData();
+    else if (act === 'importPick') $('importFile').click();
+  });
+
+  $('pages').addEventListener('change', function(){
+    var n = Math.max(0, Math.min(BAQ_PAGES, Math.floor(Number(this.value) || 0)));
+    update(cur, { pages: n });
+  });
+  $('prev').addEventListener('click', function(){ cur = shift(cur, -1); render(); });
+  $('next').addEventListener('click', function(){ if (cur < today()) { cur = shift(cur, 1); render(); } });
+  $('backToday').addEventListener('click', function(){ cur = today(); render(); });
+
+  function exportData(){
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'amal-backup-' + today() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  }
+  $('importFile').addEventListener('change', function(){
+    var f = this.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      try {
+        var s = JSON.parse(r.result);
+        if (!s || typeof s.days !== 'object') throw 0;
+        if (confirm('سيتم استبدال البيانات الحالية بالنسخة المستوردة. متابعة؟')) {
+          state = s; save(); render(); toast('تم الاستيراد');
+        }
+      } catch(e){ toast('ملف غير صالح'); }
+    };
+    r.readAsText(f); this.value = '';
+  });
+
+  // Install prompt
+  var deferred;
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); deferred = e; $('installBtn').style.display = 'inline-block';
+  });
+  $('installBtn').addEventListener('click', function(){
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function(){ deferred = null; $('installBtn').style.display = 'none'; });
+  });
+  window.addEventListener('appinstalled', function(){ $('installBtn').style.display = 'none'; });
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (isIOS && !standalone) $('iosNote').classList.remove('hidden');
+
+  // Roll over to a new day if the app stays open past midnight
+  var lastToday = today();
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'visible' && today() !== lastToday) {
+      if (cur === lastToday) cur = today();
+      lastToday = today(); render();
+    }
+  });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){});
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
